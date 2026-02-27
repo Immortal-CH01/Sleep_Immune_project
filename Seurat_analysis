@@ -1,0 +1,91 @@
+options(download.file.method = "wget")
+options(BIOCONDUCTOR_ONLINE_VERSION_DIAGNOSIS=TRUE)
+library(stringr)
+library(Seurat)
+library(dplyr, help, pos = 2, lib.loc = NULL)
+library(rstatix)
+library(pheatmap)
+library(ConsensusClusterPlus)
+library(ggplot2, help, pos = 2, lib.loc = NULL)
+library(tibble, help, pos = 2, lib.loc = NULL)
+library(devtools)
+library(msigdbr, help, pos = 2, lib.loc = NULL)
+library(presto)
+library(ggplot2)
+library(ggrepel)
+library(ggpubr)
+library(Biobase)
+library(fgsea, help, pos = 2, lib.loc = NULL)
+library(org.Mm.eg.db)
+library(clusterProfiler)
+library(enrichplot)
+library(data.table)
+library(ggpubr, help, pos = 2, lib.loc = NULL)
+library(grid)
+library(cowplot)
+library(ggrepel)
+library(readr)
+library(plyr)
+library(tidyr)
+library(Matrix)
+library(sscVis)
+library(Seurat)
+
+
+seurat_obj <- CreateSeuratObject(counts = seurat_data,
+                                   min.features = 200,
+                                   min.cells = 3)
+
+
+adata <- NormalizeData(adata, normalization.method = "LogNormalize", scale.factor = 1e4) 
+
+adata <- FindVariableFeatures(adata, selection.method = 'vst', nfeatures = 4000)
+
+adata[["percent.mt"]] <- PercentageFeatureSet(adata, pattern = "^Mt-")
+
+adata <- ScaleData(adata, vars.to.regress = "percent.mt")
+
+adata <- RunPCA(adata, features = VariableFeatures( adata))  
+
+adata <- FindNeighbors(adata, dims = 1:10)
+
+adata <- FindClusters(adata, resolution = 0.5)
+
+adata <- RunUMAP(adata, dims = 1:20)
+
+Idents(adata)="RNA_snn_res.0.5"
+
+colors=c( # '#FAD02E',  # 鲜黄
+#    "#D2EBC8",
+"#EE934E",
+"#7DBFA7",
+
+# "#9B5B33",
+
+# "#FCED82", 
+# "#BBDD78",
+"#B383B9",
+"#3C77AF",
+"#AECDE1",
+"#D1352B",
+"#F5CFE4",
+"#8FA4AE",
+"#F5D2A8"
+    )
+
+
+
+pdf(file = "./figure/figure_seurat_umap.pdf", width = 7, height = 7) # 设置相等宽高
+DimPlot(adata, 
+        cols = colors, 
+        pt.size = 0.4, 
+        alpha = 1)  +
+ scale_color_manual(values = colors)+
+  coord_fixed() +  # 确保x轴和y轴单位长度相等
+  theme(aspect.ratio = 1) +  # 强制面板为1:1宽高比
+  theme(panel.background = element_blank(),  # 可选：添加整洁背景
+        plot.background = element_blank(),
+        panel.grid = element_blank())
+dev.off()
+
+
