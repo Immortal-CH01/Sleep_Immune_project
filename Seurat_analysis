@@ -89,3 +89,29 @@ DimPlot(adata,
 dev.off()
 
 
+
+library(AUCell)
+library(openxlsx, help, pos = 2, lib.loc = NULL)
+library(SCP)
+library(rstatix)
+library(ggh4x)
+library(ggpubr)
+
+cells_rankings <- AUCell_buildRankings(GetAssayData(object = adata, slot = "counts"))
+
+signature=read.xlsx("signature.xlsx", colNames = FALSE)
+
+signature_tmp=na.omit(unlist(signature[c(-1),2]))
+signature_tmp=str_to_title(signature_tmp)
+signature_tmp_activate <- c("signature", "NA", signature_tmp)
+signature_set <- signature_tmp_activate %>%
+    as.data.frame() %>%
+    t()
+write.table(signature_set, file = "signature_set.gmt", sep = "\t", row.names = F, col.names = F, quote = F)
+
+gene.set1 <- GSEABase::getGmt(paste0("signature_set.gmt"))
+
+cells_AUC <- AUCell_calcAUC(gene.set1, cells_rankings, aucMaxRank = nrow(cells_rankings) * 0.1)
+
+
+
